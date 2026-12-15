@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2d1a78">
+  <title>DIAE GUYS V3 — Party Run</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --cyan: #48e5ff;
+      --pink: #ff5ebc;
+      --yellow: #ffe66d;
+      --ink: #17204a;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      background: #11183e;
+      color: #fff;
+      font-family: Tahoma, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #game { position: fixed; inset: 0; overflow: hidden; }
+    #game canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    #threeCanvas { z-index: 0; }
+    #canvas { z-index: 1; pointer-events: none; }
+    #top {
+      position: fixed;
+      z-index: 3;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+    #hudleft, #hudright { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 8px 13px;
+      border: 1px solid #ffffff33;
+      border-radius: 15px;
+      background: #17245ddd;
+      font-size: 14px;
+      font-weight: 900;
+      text-shadow: 0 2px 3px #0006;
+      white-space: nowrap;
+    }
+    .pill button {
+      all: unset;
+      cursor: pointer;
+      pointer-events: auto;
+      min-width: 24px;
+      text-align: center;
+    }
+    #bottom {
+      position: fixed;
+      z-index: 3;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 10px;
+      pointer-events: none;
+    }
+    #help {
+      max-width: 75vw;
+      padding: 8px 13px;
+      border-radius: 13px;
+      background: #111a4dcc;
+      color: #e8f8ff;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    #brand {
+      padding: 8px 13px;
+      border-radius: 13px;
+      background: #17245ddd;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    body:not(.playing) #top, body:not(.playing) #bottom { opacity: 0; }
+    #screen {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        radial-gradient(circle at 12% 18%, #ff62c4 0 2px, transparent 3px),
+        radial-gradient(circle at 82% 22%, #ffe66d 0 2px, transparent 3px),
+        linear-gradient(135deg, rgba(42, 28, 129, .78), rgba(12, 19, 70, .94));
+      background-size: 38px 38px, 46px 46px, auto;
+    }
+    #screen[hidden] { display: none; }
+    .menu {
+      width: min(720px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: clamp(18px, 4vw, 30px);
+      border: 3px solid #ffffff42;
+      border-radius: 28px;
+      background:
+        linear-gradient(145deg, rgba(74, 53, 168, .98), rgba(20, 22, 75, .98));
+      box-shadow: 0 22px 70px #050923aa, inset 0 1px 0 #ffffff22;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .menu[hidden] { display: none; }
+    .logo {
+      color: var(--yellow);
+      font-size: clamp(42px, 9vw, 76px);
+      font-weight: 1000;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      text-shadow: 0 5px 0 #e34c9c, 0 10px 25px #0008;
+      animation: logo-bob 2.4s ease-in-out infinite;
+    }
+    .logo .version {
+      display: inline-block;
+      margin-inline-start: 8px;
+      padding: 6px 10px 4px;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      color: #17204a;
+      background: #ffe66d;
+      font-size: .22em;
+      vertical-align: middle;
+      box-shadow: 0 4px 0 #e34c9c;
+      text-shadow: none;
+      transform: rotate(-4deg);
+    }
+    .season-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      padding: 6px 12px;
+      border: 1px solid #ffffff32;
+      border-radius: 999px;
+      background: #101943aa;
+      color: #ffe66d;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .tile {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #ffffff1d, #ffffff08);
+    }
+    .tile::after {
+      content: "";
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      left: -35px;
+      bottom: -45px;
+      background: #48e5ff22;
+    }
+    @keyframes logo-bob { 50% { transform: translateY(-4px) rotate(-1deg); } }
+    .round-card { border: 1px solid #ffffff25; border-radius: 15px; background: #10194399; padding: 9px 13px; }
+    .round-card strong { display: block; color: var(--yellow); }
+    .sub { margin: 12px 0 18px; color: #c9efff; font-size: 16px; font-weight: 800; line-height: 1.7; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .tile, .skin-card {
+      padding: 12px;
+      border: 1px solid #ffffff25;
+      border-radius: 16px;
+      background: #ffffff12;
+    }
+    .tile strong { display: block; color: var(--yellow); font-size: 15px; }
+    .small { color: #c9ddff; font-size: 12px; }
+    button.action {
+      margin: 5px;
+      padding: 11px 20px;
+      border: 0;
+      border-radius: 14px;
+      color: var(--ink);
+      background: linear-gradient(135deg, #fff17b, #ffb84d);
+      box-shadow: 0 5px 0 #c77b27;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .15s, filter .15s;
+    }
+    button.action:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    button.action:active { transform: translateY(2px); }
+    button.action.secondary {
+      color: #102247;
+      background: linear-gradient(135deg, #8af2ff, #54b8ff);
+      box-shadow: 0 5px 0 #2876b7;
+    }
+    button.action.pink {
+      color: #401332;
+      background: linear-gradient(135deg, #ff9edb, #ff62a9);
+      box-shadow: 0 5px 0 #b82c77;
+    }
+    .skin-card { cursor: pointer; border: 2px solid transparent; }
+    .skin-card.active { border-color: var(--yellow); background: #ffe66d22; }
+    .skin-card.locked { opacity: .76; }
+    .swatch {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 8px;
+      border: 3px solid white;
+      border-radius: 50%;
+      box-shadow: inset -5px -5px 0 #0002;
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      text-shadow: 0 1px 3px #0008;
+    }
+    #mobile {
+      position: fixed;
+      z-index: 4;
+      right: 12px;
+      bottom: max(58px, calc(env(safe-area-inset-bottom) + 52px));
+      left: 12px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .pad { display: flex; gap: 8px; pointer-events: auto; }
+    .pad button {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+      border: 1px solid #ffffff66;
+      border-radius: 50%;
+      color: var(--ink);
+      background: linear-gradient(135deg, #8af2ff, #54b8ff);
+      box-shadow: 0 4px 0 #2876b7;
+      font-size: 20px;
+      font-weight: 900;
+      touch-action: none;
+    }
+    .pad button.pink { background: linear-gradient(135deg, #ff9edb, #ff62a9); box-shadow: 0 4px 0 #b82c77; }
+    @media (max-width: 760px) {
+      #mobile { display: flex; }
+      #help { display: none; }
+      .menu { max-height: 86vh; }
+      .pill { padding: 7px 9px; font-size: 12px; }
+    }
+    body:not(.playing) #mobile { display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <canvas id="threeCanvas" aria-label="مضمار لعبة ثلاثي الأبعاد"></canvas>
+    <canvas id="canvas" aria-hidden="true"></canvas>
+  </div>
+  <div id="top">
+    <div id="hudleft">
+      <div class="pill">🏁 الجولة: <span id="round">1/6</span></div>
+      <div class="pill round-card"><strong id="courseName">شاطئ النيون</strong><span id="courseType">سباق العقبات</span></div>
+      <div class="pill">👑 المركز: <span id="rank">1</span>/<span id="totalRacers">20</span></div>
+      <div class="pill">🎯 يتأهل: <span id="qualifyCount">12</span></div>
+    </div>
+    <div id="hudright">
+      <div class="pill"><button id="muteBtn" type="button" aria-label="تبديل الصوت">🔊</button></div>
+      <div class="pill">🪙 <span id="coins">0</span></div>
+      <div class="pill">⏱️ <span id="timer">0.0</span></div>
+      <div class="pill"><button id="pauseBtn" type="button" aria-label="إيقاف مؤقت">Ⅱ</button></div>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="help">الحركة: A/D أو ←/→ &nbsp;|&nbsp; التقدم: W/↑ &nbsp;|&nbsp; قفز: Space &nbsp;|&nbsp; اندفاع: Shift أو E</div>
+    <div id="brand">DIAE GUYS V3 • PARTY RUN</div>
+  </div>
+  <div id="mobile" aria-label="أزرار التحكم">
+    <div class="pad">
+      <button type="button" data-control="left" aria-label="يسار">◀</button>
+      <button type="button" data-control="right" aria-label="يمين">▶</button>
+      <button type="button" data-control="forward" aria-label="تقدم">▲</button>
+    </div>
+    <div class="pad">
+      <button class="pink" type="button" data-control="dive" aria-label="اندفاع">🦅</button>
+      <button type="button" data-control="jump" aria-label="قفز">⬆</button>
+    </div>
+  </div>
+  <div id="screen">
+    <section class="menu" id="mainMenu">
+      <div class="logo">DIAE GUYS <span class="version">V3</span></div>
+      <div class="season-line">🎊 الموسم الأول • فصل النجوم</div>
+      <div class="sub">تحدى الأصدقاء والمنافسات، اجتز المضامير، ودافع عن التاج في نهائي عظيم! 🏆</div>
+      <div class="grid">
+        <div class="tile">👥 <strong>6 جولات</strong><span class="small">من التصفيات إلى النهائي</span></div>
+        <div class="tile">🌈 <strong>مضامير متنوعة</strong><span class="small">شاطئ، حلوى، فضاء والمزيد</span></div>
+        <div class="tile">🦅 <strong>قفزة واندفاع</strong><span class="small">تفادَ العقبات بمهارة</span></div>
+        <div class="tile">🪙 <strong>اجمع العملات</strong><span class="small">وافتح أزياء جديدة</span></div>
+      </div>
+      <button class="action" id="playBtn" type="button">ابدأ البطولة 🚀</button>
+      <button class="action secondary" id="wardrobeBtn" type="button">👕 الشخصيات والمتجر</button>
+    </section>
+    <section class="menu" id="wardrobeMenu" hidden>
+      <div class="logo" style="font-size:clamp(34px,7vw,52px)">خزانة الأبطال</div>
+      <p>رصيدك الحالي: 🪙 <b id="wallet">0</b></p>
+      <div class="grid" id="skins"></div>
+      <button class="action secondary" id="backBtn" type="button">رجوع للقائمة</button>
+    </section>
+    <section class="menu" id="resultMenu" hidden>
+      <div class="logo" id="resultTitle" style="font-size:clamp(38px,8vw,58px)">تأهلت!</div>
+      <p id="resultText" class="sub"></p>
+      <button class="action" id="nextBtn" type="button">الجولة التالية</button>
+      <button class="action secondary" id="homeBtn" type="button">القائمة الرئيسية</button>
+    </section>
+    <section class="menu" id="pauseMenu" hidden>
+      <div class="logo" style="font-size:clamp(38px,8vw,58px)">استراحة قصيرة</div>
+      <p class="sub">المضمار ينتظرك!</p>
+      <button class="action" id="resumeBtn" type="button">متابعة السباق</button>
+      <button class="action secondary" id="quitBtn" type="button">إنهاء السباق</button>
+    </section>
+  </div>
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.querySelector("#canvas");
+      const ctx = canvas.getContext("2d");
+      const threeCanvas = document.querySelector("#threeCanvas");
+      const screen = document.querySelector("#screen");
+      const menus = [...document.querySelectorAll(".menu")];
+      const keys = new Set();
+      const hud = {
+        round: document.querySelector("#round"),
+        rank: document.querySelector("#rank"),
+        total: document.querySelector("#totalRacers"),
+        qualify: document.querySelector("#qualifyCount"),
+        coins: document.querySelector("#coins"),
+        timer: document.querySelector("#timer")
+      };
+      const skins = [
+        { name: "فُقّاعة", color: "#48e5ff", cost: 0, accessory: "party", icon: "🎉" },
+        { name: "توتة", color: "#ff5ebc", cost: 20, accessory: "cat", icon: "🐱" },
+        { name: "ليمونة", color: "#ffe66d", cost: 35, accessory: "flower", icon: "🌼" },
+        { name: "نعناعة", color: "#70f3a5", cost: 55, accessory: "horns", icon: "🌿" },
+        { name: "كابتن سحابة", color: "#96c9ff", cost: 70, accessory: "captain", icon: "🧢" },
+        { name: "طاهي السكر", color: "#fff1dc", cost: 85, accessory: "chef", icon: "🍰" },
+        { name: "نجمة الليل", color: "#a58bff", cost: 100, accessory: "star", icon: "⭐" },
+        { name: "رائد فضاء", color: "#89e7e2", cost: 120, accessory: "antenna", icon: "🪐" },
+        { name: "قرمزي", color: "#ff826d", cost: 145, accessory: "dragon", icon: "🐉" },
+        { name: "حارس التاج", color: "#d7a8ff", cost: 170, accessory: "royal", icon: "👑" }
+      ];
+      const rounds = [
+        { name: "شاطئ النيون", kind: "سباق العقبات", size: 19, qualify: 15, finish: 2800,
+          sky: ["#502d9b", "#244e9b", "#132a60"], track: ["#87eaff", "#4eb8ed", "#3e83da"],
+          obstacles: ["spinner", "barrier", "ball", "sweeper"] },
+        { name: "وادي الحلوى", kind: "اجمع 3 عملات ثم اعبر", size: 15, qualify: 12, finish: 2950, goalCoins: 3,
+          sky: ["#a93c91", "#703caa", "#392e78"], track: ["#ffd1f2", "#fc8ed0", "#df62b4"],
+          obstacles: ["hammer", "bumper", "spinner", "drum"] },
+        { name: "كرنفال الغيوم", kind: "بوابات دوّارة", size: 12, qualify: 9, finish: 3050,
+          sky: ["#168fba", "#375eb2", "#293b82"], track: ["#c2fff1", "#66dfd0", "#42bcae"],
+          obstacles: ["gate", "spinner", "ball", "fan"] },
+        { name: "بحيرة الحمم", kind: "كرات اللهب", size: 9, qualify: 6, finish: 3200,
+          sky: ["#c54d55", "#80365e", "#462b66"], track: ["#ffe38b", "#ffae58", "#eb7654"],
+          obstacles: ["ball", "hammer", "bumper", "sweeper"] },
+        { name: "طريق النجوم", kind: "سباق السرعة", size: 6, qualify: 3, finish: 3300,
+          sky: ["#18245e", "#343b92", "#4b3290"], track: ["#d9b5ff", "#9d83f0", "#7066d9"],
+          obstacles: ["spinner", "gate", "bumper", "ball", "fan"] },
+        { name: "ساحة التاج", kind: "النهائي الكبير", size: 3, qualify: 1, finish: 3450,
+          sky: ["#bd8a2b", "#9a4f74", "#543479"], track: ["#fff2a1", "#ffd35e", "#f39866"],
+          obstacles: ["hammer", "spinner", "gate", "ball", "drum"] }
+      ];
+      const state = {
+        width: 960, height: 600, running: false, round: 0, progress: 0,
+        finish: 2800, time: 0, coins: 0, rank: 1, muted: false, course: rounds[0],
+        audio: null, player: null, racers: [], obstacles: [], pickups: [], crown: null, particles: [],
+        hitFlash: 0, lastFrame: 0, selectedSkin: 0, unlocked: new Set([0]),
+        toast: "", toastTimer: 0
+      };
+      try {
+        const savedCoins = Number(localStorage.getItem("diaeGuysV3Coins"));
+        if (Number.isFinite(savedCoins) && savedCoins >= 0) state.coins = savedCoins;
+        const savedSkin = Number(localStorage.getItem("diaeGuysV3Skin"));
+        if (Number.isInteger(savedSkin) && savedSkin >= 0 && savedSkin < skins.length) {
+          state.selectedSkin = savedSkin;
+          state.unlocked.add(savedSkin);
+        }
+      } catch (_) {}
+      let gl = null;
+      let glProgram = null;
+      let glPosition = null;
+      let glNormal = null;
+      let glModelUniform = null;
+      let glViewUniform = null;
+      let glColorUniform = null;
+      let glGeometries = new Map();
+      let glPlayerX = 0;
+      const track = { left: 130, right: 830, playerY: 430 };
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const random = (min, max) => min + Math.random() * (max - min);
+
+      function showMenu(id) {
+        screen.hidden = false;
+        menus.forEach(menu => { menu.hidden = menu.id !== id; });
+        document.body.classList.remove("playing");
+      }
+
+      function resize() {
+        const bounds = canvas.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(bounds.width * ratio));
+        canvas.height = Math.max(1, Math.round(bounds.height * ratio));
+        ctx.setTransform(canvas.width / state.width, 0, 0, canvas.height / state.height, 0, 0);
+        if (gl) {
+          const renderScale = Math.min(ratio, 1, Math.sqrt(600000 / (bounds.width * bounds.height)));
+          threeCanvas.width = Math.max(1, Math.round(bounds.width * renderScale));
+          threeCanvas.height = Math.max(1, Math.round(bounds.height * renderScale));
+          gl.viewport(0, 0, threeCanvas.width, threeCanvas.height);
+        }
+        draw(performance.now() / 1000);
+      }
+
+      function initThree() {
+        try {
+          gl = threeCanvas.getContext("webgl", { antialias: true, alpha: false });
+          if (!gl) throw new Error("WebGL is not available in this browser.");
+          const vertexShader = `
+            attribute vec3 aPosition;
+            attribute vec3 aNormal;
+            uniform mat4 uModel;
+            uniform mat4 uViewProjection;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            void main() {
+              vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+              vPosition = worldPosition.xyz;
+              vNormal = normalize(mat3(uModel) * aNormal);
+              gl_Position = uViewProjection * worldPosition;
+            }
+          `;
+          const fragmentShader = `
+            precision mediump float;
+            uniform vec3 uColor;
+            varying vec3 vNormal;
+            varying vec3 vPosition;
+            void main() {
+              vec3 lightDirection = normalize(vec3(-0.4, 0.9, -0.5));
+              float light = 0.48 + 0.58 * max(dot(normalize(vNormal), lightDirection), 0.0);
+              float fog = smoothstep(48.0, 105.0, vPosition.z);
+              vec3 fogColor = vec3(0.10, 0.15, 0.34);
+              gl_FragColor = vec4(mix(uColor * light, fogColor, fog * 0.62), 1.0);
+            }
+          `;
+          const compile = (type, source) => {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+              throw new Error(gl.getShaderInfoLog(shader) || "Could not compile WebGL shader.");
+            }
+            return shader;
+          };
+          glProgram = gl.createProgram();
+          gl.attachShader(glProgram, compile(gl.VERTEX_SHADER, vertexShader));
+          gl.attachShader(glProgram, compile(gl.FRAGMENT_SHADER, fragmentShader));
+          gl.linkProgram(glProgram);
+          if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
+            throw new Error(gl.getProgramInfoLog(glProgram) || "Could not link WebGL program.");
+          }
+          gl.useProgram(glProgram);
+          glPosition = gl.getAttribLocation(glProgram, "aPosition");
+          glNormal = gl.getAttribLocation(glProgram, "aNormal");
+          glModelUniform = gl.getUniformLocation(glProgram, "uModel");
+          glViewUniform = gl.getUniformLocation(glProgram, "uViewProjection");
+          glColorUniform = gl.getUniformLocation(glProgram, "uColor");
+          gl.enable(gl.DEPTH_TEST);
+          gl.disable(gl.CULL_FACE);
+          gl.clearColor(.15, .22, .45, 1);
+          buildThreeCourse();
+          threeCanvas.style.display = "block";
+          resize();
+        } catch (error) {
+          gl = null;
+          threeCanvas.style.display = "none";
+          console.error("Could not initialize the built-in 3D renderer; using the 2D fallback.", error);
+        }
+      }
+
+      function buildThreeCourse() {
+        return;
+      }
+
+      function hexRgb(hex) {
+        const value = Number.parseInt(hex.replace("#", ""), 16);
+        return [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255];
+      }
+
+      function geometryData(kind) {
+        if (glGeometries.has(kind)) return glGeometries.get(kind);
+        const positions = [], normals = [];
+        const triangle = (a, b, c, normal) => {
+          for (const point of [a, b, c]) {
+            positions.push(...point);
+            normals.push(...normal);
+          }
+        };
+        if (kind === "cube") {
+          const faces = [
+            [[0, 0, 1], [[-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]]],
+            [[0, 0, -1], [[.5, -.5, -.5], [-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5]]],
+            [[1, 0, 0], [[.5, -.5, .5], [.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5]]],
+            [[-1, 0, 0], [[-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5]]],
+            [[0, 1, 0], [[-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5], [-.5, .5, -.5]]],
+            [[0, -1, 0], [[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]]]
+          ];
+          for (const [normal, points] of faces) {
+            triangle(points[0], points[1], points[2], normal);
+            triangle(points[0], points[2], points[3], normal);
+          }
+        } else if (kind === "cylinder" || kind === "cone") {
+          const segments = 20;
+          for (let segment = 0; segment < segments; segment++) {
+            const a0 = segment * Math.PI * 2 / segments;
+            const a1 = (segment + 1) * Math.PI * 2 / segments;
+            const p0 = [Math.cos(a0), -.5, Math.sin(a0)];
+            const p1 = [Math.cos(a1), -.5, Math.sin(a1)];
+            if (kind === "cylinder") {
+              const p2 = [Math.cos(a1), .5, Math.sin(a1)];
+              const p3 = [Math.cos(a0), .5, Math.sin(a0)];
+              const n0 = [Math.cos(a0), 0, Math.sin(a0)];
+              const n1 = [Math.cos(a1), 0, Math.sin(a1)];
+              triangle(p0, p1, p2, n1);
+              triangle(p0, p2, p3, n0);
+              triangle([0, -.5, 0], p1, p0, [0, -1, 0]);
+              triangle([0, .5, 0], p3, p2, [0, 1, 0]);
+            } else {
+              const tip = [0, .5, 0];
+              const sideNormal = [Math.cos((a0 + a1) / 2), .5, Math.sin((a0 + a1) / 2)];
+              triangle(p0, p1, tip, sideNormal);
+              triangle([0, -.5, 0], p1, p0, [0, -1, 0]);
+            }
+          }
+        } else {
+          const segments = 10, rings = 6;
+          for (let ring = 0; ring < rings; ring++) {
+            const a0 = Math.PI * ring / rings;
+            const a1 = Math.PI * (ring + 1) / rings;
+            for (let segment = 0; segment < segments; segment++) {
+              const b0 = Math.PI * 2 * segment / segments;
+              const b1 = Math.PI * 2 * (segment + 1) / segments;
+              const point = (a, b) => [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+              const p00 = point(a0, b0), p01 = point(a0, b1);
+              const p10 = point(a1, b0), p11 = point(a1, b1);
+              triangle(p00, p10, p01, p00);
+              triangle(p01, p10, p11, p01);
+            }
+          }
+        }
+        const data = {
+          count: positions.length / 3,
+          positionBuffer: gl.createBuffer(),
+          normalBuffer: gl.createBuffer()
+        };
+        gl.bindBuffer(gl.ARRAY_BUFFER, data.positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, data.normalBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+        glGeometries.set(kind, data);
+        return data;
+      }
+
+      function multiplyMatrices(a, b) {
+        const out = new Float32Array(16);
+        for (let column = 0; column < 4; column++) {
+          for (let row = 0; row < 4; row++) {
+            out[column * 4 + row] =
+              a[row] * b[column * 4] + a[4 + row] * b[column * 4 + 1] +
+              a[8 + row] * b[column * 4 + 2] + a[12 + row] * b[column * 4 + 3];
+          }
+        }
+        return out;
+      }
+
+      function perspectiveMatrix(fov, aspect, near, far) {
+        const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function viewMatrix(eye, target) {
+        const normalize = vector => {
+          const length = Math.hypot(...vector) || 1;
+          return vector.map(value => value / length);
+        };
+        const cross = (a, b) => [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]
+        ];
+        const z = normalize(eye.map((value, i) => value - target[i]));
+        const x = normalize(cross([0, 1, 0], z));
+        const y = cross(z, x);
+        return new Float32Array([
+          x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+          -x.reduce((sum, value, i) => sum + value * eye[i], 0),
+          -y.reduce((sum, value, i) => sum + value * eye[i], 0),
+          -z.reduce((sum, value, i) => sum + value * eye[i], 0), 1
+        ]);
+      }
+
+      function modelMatrix(position, scale, rotation = [0, 0, 0]) {
+        const [rx, ry, rz] = rotation;
+        const a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry);
+        const e = Math.cos(rz), f = Math.sin(rz), [sx, sy, sz] = scale;
+        return new Float32Array([
+          c * e * sx, (a * f + b * d * e) * sx, (b * f - a * d * e) * sx, 0,
+          -c * f * sy, (a * e - b * d * f) * sy, (b * e + a * d * f) * sy, 0,
+          d * sz, -b * c * sz, a * c * sz, 0, position[0], position[1], position[2], 1
+        ]);
+      }
+
+      function drawMesh(kind, color, position, scale, rotation, viewProjection) {
+        const data = geometryData(kind);
+        const model = modelMatrix(position, scale, rotation);
+        gl.bindBuffer(gl.ARRAY_BUFFER, data.positionBuffer);
+        gl.enableVertexAttribArray(glPosition);
+        gl.vertexAttribPointer(glPosition, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, data.normalBuffer);
+        gl.enableVertexAttribArray(glNormal);
+        gl.vertexAttribPointer(glNormal, 3, gl.FLOAT, false, 0, 0);
+        gl.uniformMatrix4fv(glModelUniform, false, model);
+        gl.uniformMatrix4fv(glViewUniform, false, multiplyMatrices(viewProjection, model));
+        gl.uniform3fv(glColorUniform, hexRgb(color));
+        gl.drawArrays(gl.TRIANGLES, 0, data.count);
+      }
+
+      function worldX(x) {
+        return ((x - (track.left + track.right) / 2) / ((track.right - track.left) / 2)) * 5.8;
+      }
+
+      function drawCrown3D(x, y, z, time, vp, size = 1) {
+        drawMesh("sphere", "#e98e36", [x, y + .17 * size, z], [.88 * size, .24 * size, .68 * size], [0, 0, 0], vp);
+        drawMesh("cube", "#ffd94f", [x, y + .35 * size, z], [.96 * size, .16 * size, .58 * size], [0, 0, 0], vp);
+        for (let i = 0; i < 5; i++) {
+          const angle = i / 5 * Math.PI * 2 + time * .3;
+          drawMesh("cone", "#ffe04f",
+            [x + Math.cos(angle) * .38 * size, y + .62 * size, z + Math.sin(angle) * .28 * size],
+            [.19 * size, .48 * size, .19 * size], [0, 0, 0], vp);
+        }
+        drawMesh("sphere", "#ff5ebc", [x, y + .52 * size, z - .3 * size],
+          [.17 * size, .17 * size, .1 * size], [0, 0, 0], vp);
+      }
+
+      function drawBean3D(x, z, color, scale, accessory, motion, vp, hasCrown = false, jumping = 0, simple = false) {
+        const bob = Math.abs(Math.sin(motion)) * .08;
+        drawMesh("sphere", color, [x, .88 + bob + jumping, z], [.72 * scale, .98 * scale, .58 * scale],
+          [0, 0, Math.sin(motion) * .07], vp);
+        drawMesh("sphere", "#ffffff", [x, 1.15 * scale + bob + jumping, z - .5 * scale],
+          [.31 * scale, .16 * scale, .1 * scale], [0, 0, 0], vp);
+        for (const side of [-1, 1]) {
+          drawMesh("sphere", "#17204a", [x + side * .12 * scale, 1.15 * scale + bob + jumping, z - .59 * scale],
+            [.045 * scale, .065 * scale, .035 * scale], [0, 0, 0], vp);
+        }
+        if (!simple) {
+          const step = Math.sin(motion) * .1;
+          drawMesh("sphere", "#f7f5ff", [x - .27 * scale, .12 + bob / 3, z - step],
+            [.3 * scale, .14 * scale, .36 * scale], [0, 0, 0], vp);
+          drawMesh("sphere", "#f7f5ff", [x + .27 * scale, .12 + bob / 3, z + step],
+            [.3 * scale, .14 * scale, .36 * scale], [0, 0, 0], vp);
+        }
+        if (simple) {
+          return;
+        } else if (accessory === "cat" || accessory === "horns" || accessory === "dragon") {
+          const earColor = accessory === "cat" ? "#ff9edb" : accessory === "dragon" ? "#ff826d" : color;
+          for (const side of [-1, 1]) {
+            drawMesh("cone", earColor, [x + side * .32 * scale, 1.62 * scale + bob + jumping, z],
+              [.2 * scale, .46 * scale, .2 * scale], [0, 0, side * -.25], vp);
+          }
+        } else if (accessory === "captain" || accessory === "chef") {
+          drawMesh("sphere", accessory === "chef" ? "#ffffff" : "#ff5ebc",
+            [x, 1.76 * scale + bob + jumping, z], [.48 * scale, .17 * scale, .44 * scale], [0, 0, 0], vp);
+          drawMesh("cube", accessory === "chef" ? "#ffffff" : "#ff5ebc",
+            [x, 1.68 * scale + bob + jumping, z], [.88 * scale, .12 * scale, .65 * scale], [0, 0, 0], vp);
+        } else if (accessory === "party") {
+          drawMesh("cone", "#ffe66d", [x, 1.88 * scale + bob + jumping, z],
+            [.42 * scale, .66 * scale, .42 * scale], [0, 0, .05], vp);
+        } else if (accessory === "antenna") {
+          drawMesh("cylinder", "#ffffff", [x, 1.65 * scale + bob + jumping, z],
+            [.05 * scale, .42 * scale, .05 * scale], [0, 0, 0], vp);
+          drawMesh("sphere", "#ff5ebc", [x, 1.9 * scale + bob + jumping, z],
+            [.17 * scale, .17 * scale, .17 * scale], [0, 0, 0], vp);
+        } else if (accessory === "star" || accessory === "flower") {
+          for (let petal = 0; petal < 5; petal++) {
+            const angle = petal * Math.PI * 2 / 5;
+            drawMesh("sphere", accessory === "star" ? "#ffe66d" : "#ff78b9",
+              [x + Math.cos(angle) * .22 * scale, 1.76 * scale + Math.sin(angle) * .16 * scale + bob, z - .18 * scale],
+              [.13 * scale, .13 * scale, .12 * scale], [0, 0, 0], vp);
+          }
+        } else if (accessory === "royal" || hasCrown) {
+          drawCrown3D(x, 1.35 * scale + bob + jumping, z, motion, vp, .58 * scale);
+        }
+        if (hasCrown && accessory !== "royal") {
+          drawCrown3D(x, 1.68 * scale + bob + jumping, z, motion, vp, .62 * scale);
+        }
+      }
+
+      function renderThree(timeSeconds) {
+        if (!gl || !glProgram) return;
+        gl.viewport(0, 0, threeCanvas.width, threeCanvas.height);
+        const sky = hexRgb(state.course.sky[1]);
+        gl.clearColor(sky[0], sky[1], sky[2], 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(glProgram);
+        glPlayerX = worldX(state.player?.x ?? (track.left + track.right) / 2);
+        const vp = multiplyMatrices(
+          perspectiveMatrix(Math.PI / 3.2, threeCanvas.width / Math.max(1, threeCanvas.height), .1, 150),
+          viewMatrix([glPlayerX * .34, 7, -12], [glPlayerX * .16, 1.2, 15])
+        );
+        drawMesh("cube", state.course.sky[2], [0, -.72, 54], [220, .2, 180], [0, 0, 0], vp);
+        drawMesh("cube", state.course.track[1], [0, -.25, 55], [14, .5, 145], [0, 0, 0], vp);
+        for (const side of [-1, 1]) {
+          drawMesh("cube", "#ffffff", [side * 6.9, .06, 55], [.2, .12, 145], [0, 0, 0], vp);
+          for (let z = -8; z < 125; z += 40) {
+            drawMesh("cube", Math.floor(z / 8) % 2 ? "#ff5ebc" : "#48e5ff",
+              [side * 7.15, .3, z], [.25, .6, .42], [0, 0, 0], vp);
+          }
+        }
+        for (const x of [-2.3, 2.3]) {
+          drawMesh("cube", "#ffffff", [x, .012, 55], [.045, .025, 140], [0, 0, 0], vp);
+        }
+        for (let z = -5 + Math.floor(state.progress / 300) % 20; z < 125; z += 20) {
+          drawMesh("cube", "#ffffff", [0, .012, z], [13.7, .02, .08], [0, 0, 0], vp);
+        }
+
+        const finishZ = (state.finish - state.progress) / 78;
+        if (finishZ > -10 && finishZ < 90) {
+          for (let tile = 0; tile < 12; tile++) {
+            drawMesh("cube", tile % 2 ? "#202b54" : "#ffffff",
+              [-6.4 + tile * 1.16, .04, finishZ], [1.15, .08, .85], [0, 0, 0], vp);
+          }
+        }
+        const visibleObstacles = [...state.obstacles]
+          .filter(obstacle => !obstacle.cleared)
+          .sort((a, b) => Math.abs(a.progress - state.progress) - Math.abs(b.progress - state.progress))
+          .slice(0, 6);
+        for (const obstacle of visibleObstacles) {
+          const z = (obstacle.progress - state.progress) / 78;
+          if (z < -9 || z > 88) continue;
+          const baseX = worldX(obstacle.x);
+          const sway = Math.sin(timeSeconds * 2.2 + obstacle.phase);
+          const x = baseX + (["ball", "bumper", "drum", "fan", "sweeper"].includes(obstacle.type)
+            ? sway * (obstacle.type === "sweeper" ? 3 : 2.1) : 0);
+          if (obstacle.type === "spinner") {
+            drawMesh("cube", "#ff5ebc", [x, .72, z], [9.5, .42, .68], [0, timeSeconds * 2.2, 0], vp);
+            drawMesh("sphere", "#ffe66d", [x, .78, z], [.65, .65, .65], [0, 0, 0], vp);
+          } else if (obstacle.type === "sweeper") {
+            drawMesh("cube", "#70f3a5", [x, 1.05, z], [.58, 2.1, .8], [0, 0, sway * .18], vp);
+          } else if (obstacle.type === "hammer") {
+            const angle = Math.sin(timeSeconds * 2.8 + obstacle.phase) * .48;
+            drawMesh("cylinder", "#ffe66d", [baseX, 1.15, z], [.22, 2.5, .22], [0, 0, angle], vp);
+            drawMesh("cube", "#ff7b5e", [baseX + Math.sin(angle) * .9, 2.05, z],
+              [1.7, .85, 1], [0, 0, angle], vp);
+          } else if (obstacle.type === "ball" || obstacle.type === "bumper") {
+            const color = obstacle.type === "ball" ? "#ff9f43" : "#8b5cff";
+            drawMesh("sphere", color, [x, .95, z], [1.75, 1.75, 1.75], [timeSeconds * 2, 0, 0], vp);
+            drawMesh("sphere", "#fff4", [x - .27, 1.25, z - .58], [.36, .36, .15], [0, 0, 0], vp);
+          } else if (obstacle.type === "gate") {
+            const openLeft = Math.sin(timeSeconds * 2 + obstacle.phase) > 0;
+            drawMesh("cube", "#48e5ff", [openLeft ? -4.2 : -1.2, 1, z], [2.4, 2, .65], [0, sway * .1, 0], vp);
+            drawMesh("cube", "#ff5ebc", [openLeft ? 1.2 : 4.2, 1, z], [2.4, 2, .65], [0, -sway * .1, 0], vp);
+          } else if (obstacle.type === "fan") {
+            drawMesh("cylinder", "#ffcf63", [x, .8, z], [.45, 1.6, .45], [0, 0, 0], vp);
+            for (let blade = 0; blade < 4; blade++) {
+              const angle = timeSeconds * 7 + blade * Math.PI / 2;
+              drawMesh("cube", "#ff5ebc", [x + Math.cos(angle) * .72, 1.8 + Math.sin(angle) * .72, z],
+                [.42, 1.25, .28], [0, 0, -angle], vp);
+            }
+          } else if (obstacle.type === "drum") {
+            drawMesh("cylinder", "#ff72b6", [x, .88, z], [1.75, 2.1, 1.75], [0, 0, Math.PI / 2], vp);
+          } else {
+            drawMesh("cube", "#ff536f", [baseX, .65, z], [2.2, 1.3, 1], [0, sway * .2, 0], vp);
+          }
+        }
+        const visiblePickups = state.pickups
+          .map((pickup, index) => ({ pickup, index }))
+          .filter(item => !item.pickup.taken)
+          .sort((a, b) => Math.abs(a.pickup.progress - state.progress) - Math.abs(b.pickup.progress - state.progress))
+          .slice(0, 6);
+        visiblePickups.forEach(({ pickup, index }) => {
+          const z = (pickup.progress - state.progress) / 78;
+          if (z < -8 || z > 76) return;
+          const x = worldX(pickup.x), y = 1.05 + Math.sin(timeSeconds * 4 + index) * .15;
+          drawMesh(pickup.kind === "boost" ? "cone" : "cylinder",
+            pickup.kind === "boost" ? "#ff5ebc" : "#ffe66d", [x, y, z],
+            pickup.kind === "boost" ? [.55, .75, .55] : [.65, .18, .65],
+            [Math.PI / 2, timeSeconds * 2.2, 0], vp);
+        });
+        if (state.crown && !state.crown.claimed) {
+          const z = (state.crown.progress - state.progress) / 78;
+          if (z > -8 && z < 75) drawCrown3D(worldX(state.crown.x),
+            .4 + Math.sin(timeSeconds * 3) * .12, z, timeSeconds, vp, 1.2);
+        }
+        [...state.racers]
+          .sort((a, b) => Math.abs(a.progress - state.progress) - Math.abs(b.progress - state.progress))
+          .slice(0, 7)
+          .forEach(racer => {
+          const z = (racer.progress - state.progress) / 78;
+          if (z >= -7 && z <= 78) {
+            drawBean3D(worldX(racer.x), z, racer.color, .8, racer.accessory,
+              timeSeconds * 12 + racer.phase, vp, false, 0, true);
+          }
+          });
+        if (state.player) {
+          const jumpHeight = state.player.jumpTime > 0
+            ? Math.sin(state.player.jumpTime / .68 * Math.PI) * 1.05 : 0;
+          drawBean3D(glPlayerX, 0, skins[state.selectedSkin].color, 1, skins[state.selectedSkin].accessory,
+            timeSeconds * (state.player.stun > 0 ? 8 : 13), vp, state.player.hasCrown, jumpHeight);
+        } else {
+          drawBean3D(Math.sin(timeSeconds * 1.5) * .6, 0, skins[state.selectedSkin].color,
+            1.2, skins[state.selectedSkin].accessory, timeSeconds * 10, vp);
+          for (let i = 0; i < 5; i++) {
+            drawBean3D(-4 + i * 2, 2 + i % 2, ["#ff799d", "#a58bff", "#ffb84d", "#75e9a1", "#66b9ff"][i],
+              .8, ["cat", "flower", "horns", "chef", "star"][i], timeSeconds * 8 + i, vp);
+          }
+        }
+      }
+
+      function animateBean() {}
+
+      function initAudio() {
+        if (!state.audio) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) throw new Error("Web Audio is not available in this browser.");
+          state.audio = new AudioContext();
+        }
+        if (state.audio.state === "suspended") state.audio.resume();
+      }
+
+      function sound(kind) {
+        if (state.muted) return;
+        initAudio();
+        const sounds = {
+          jump: [260, 600, .14, "sine"],
+          coin: [900, 1350, .18, "sine"],
+          hit: [180, 65, .25, "sawtooth"],
+          finish: [500, 1000, .35, "triangle"]
+        };
+        const [from, to, duration, type] = sounds[kind];
+        const now = state.audio.currentTime;
+        const oscillator = state.audio.createOscillator();
+        const gain = state.audio.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(from, now);
+        oscillator.frequency.exponentialRampToValueAtTime(to, now + duration);
+        gain.gain.setValueAtTime(.18, now);
+        gain.gain.exponentialRampToValueAtTime(.01, now + duration);
+        oscillator.connect(gain);
+        gain.connect(state.audio.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+      }
+
+      function createCourse() {
+        const types = state.course.obstacles;
+        state.obstacles = [];
+        const spacing = state.round >= 4 ? 125 : 150;
+        for (let distance = 220; distance < state.finish - 110; distance += spacing) {
+          const type = types[Math.floor(random(0, types.length))];
+          state.obstacles.push({
+            type, progress: distance + random(-22, 22),
+            x: random(track.left + (["spinner", "sweeper"].includes(type) ? 150 : 90),
+              track.right - (["spinner", "sweeper"].includes(type) ? 150 : 90)),
+            phase: random(0, Math.PI * 2), cleared: false,
+            warning: false
+          });
+        }
+        state.pickups = [];
+        for (let distance = 140; distance < state.finish; distance += 115) {
+          state.pickups.push({
+            progress: distance + random(-18, 18),
+            x: random(track.left + 45, track.right - 45),
+            taken: false,
+            kind: Math.floor(distance / 115) % 5 === 3 ? "boost" : "coin"
+          });
+        }
+      }
+
+      function startRound() {
+        state.round = clamp(state.round, 0, rounds.length - 1);
+        state.course = rounds[state.round];
+        state.finish = state.course.finish;
+        state.progress = 0;
+        state.time = 0;
+        state.hitFlash = 0;
+        state.player = {
+          x: (track.left + track.right) / 2, jump: 0, jumpTime: 0,
+          dash: 0, dashCooldown: 0, stun: 0, speed: 0, hasCrown: false, bounce: 0, roundCoins: 0
+        };
+        state.racers = Array.from({ length: state.course.size }, (_, index) => ({
+          x: random(track.left + 35, track.right - 35),
+          lane: random(-1, 1),
+          progress: random(-20, 25),
+          speed: random(160, 186),
+          phase: random(0, Math.PI * 2),
+          color: ["#ff799d", "#a58bff", "#ffb84d", "#75e9a1", "#66b9ff", "#ff7ce0"][index % 6],
+          accessory: ["cat", "flower", "horns", "chef", "antenna", "star"][index % 6]
+        }));
+        state.crown = state.round === rounds.length - 1
+          ? { x: (track.left + track.right) / 2, progress: state.finish, claimed: false, warned: false }
+          : null;
+        createCourse();
+        buildThreeCourse();
+        hud.round.textContent = `${state.round + 1}/${rounds.length}`;
+        document.querySelector("#courseName").textContent = state.course.name;
+        document.querySelector("#courseType").textContent = state.course.kind;
+        hud.total.textContent = String(state.racers.length + 1);
+        hud.qualify.textContent = String(state.course.qualify);
+        hud.timer.textContent = "0.0";
+        hud.coins.textContent = String(state.coins);
+        state.running = true;
+        state.lastFrame = performance.now();
+        screen.hidden = true;
+        document.body.classList.add("playing");
+      }
+
+      function startChampionship() {
+        state.round = 0;
+        startRound();
+      }
+
+      function finishRound(crownWinner = null) {
+        if (!state.running) return;
+        state.running = false;
+        sound("finish");
+        const finalRound = state.round === rounds.length - 1;
+        const wonFinal = finalRound && crownWinner === "player";
+        const goalMet = !state.course.goalCoins || state.player.roundCoins >= state.course.goalCoins;
+        const qualified = finalRound ? wonFinal : state.rank <= state.course.qualify && goalMet;
+        const reward = qualified ? Math.max(8, 30 - state.rank) : 5;
+        state.coins += reward;
+        hud.coins.textContent = String(state.coins);
+        try { localStorage.setItem("diaeGuysV3Coins", String(state.coins)); } catch (_) {}
+        document.querySelector("#resultTitle").textContent = wonFinal
+          ? "أنت البطل! 🏆"
+          : qualified ? "تأهلت! 🎉" : finalRound ? "سبقك منافس للتاج!" :
+            !goalMet ? "اجمع العملات المطلوبة!" : "تم إقصاؤك";
+        document.querySelector("#resultText").textContent =
+          `أنهيت السباق في المركز ${state.rank} من ${state.racers.length + 1}. ربحت ${reward} عملة. ` +
+          (finalRound ? (wonFinal ? "التقطت التاج! أنت بطل البطولة." : "وصل منافس إلى التاج قبلك. حاول مجدداً!") :
+            !goalMet ? `جمعت ${state.player.roundCoins} من ${state.course.goalCoins} عملات. أكمل الهدف في المحاولة القادمة.` :
+            qualified ? `تأهل أفضل ${state.course.qualify} متسابقاً للجولة التالية.` : "تدرّب ثم عد إلى البطولة!");
+        const nextButton = document.querySelector("#nextBtn");
+        nextButton.hidden = !qualified || finalRound;
+        showMenu("resultMenu");
+      }
+
+      function updateRank() {
+        state.rank = 1 + state.racers.filter(racer => racer.progress > state.progress).length;
+        hud.rank.textContent = String(state.rank);
+      }
+
+      function jump() {
+        if (!state.running || state.player.stun > 0 || state.player.jumpTime > 0) return;
+        state.player.jumpTime = 0.68;
+        sound("jump");
+      }
+
+      function dive() {
+        if (!state.running || state.player.stun > 0 || state.player.dashCooldown > 0) return;
+        state.player.dash = 0.42;
+        state.player.dashCooldown = 1.15;
+      }
+
+      function hitObstacle(obstacle) {
+        if (obstacle.cleared || state.player.jumpTime > 0.2 || state.player.dash > 0.08) return;
+        const near = state.progress >= obstacle.progress && state.progress - obstacle.progress < 16;
+        let danger = false;
+        if (obstacle.type === "spinner") {
+          const sweepX = obstacle.x + Math.sin(state.time * 2.4 + obstacle.phase) * 112;
+          danger = near && Math.abs(state.player.x - sweepX) < 52;
+        } else if (obstacle.type === "hammer") {
+          const swingX = obstacle.x + Math.cos(state.time * 2.8 + obstacle.phase) * 75;
+          danger = near && Math.abs(state.player.x - swingX) < 56;
+        } else if (obstacle.type === "ball") {
+          const ballX = obstacle.x + Math.sin(state.time * 1.8 + obstacle.phase) * 135;
+          danger = near && Math.abs(state.player.x - ballX) < 45;
+        } else if (obstacle.type === "bumper") {
+          const bumperX = obstacle.x + Math.sin(state.time * 2.1 + obstacle.phase) * 92;
+          danger = near && Math.abs(state.player.x - bumperX) < 48;
+        } else if (obstacle.type === "gate") {
+          const openLane = Math.sin(state.time * 2 + obstacle.phase) > 0
+            ? obstacle.x - 115 : obstacle.x + 115;
+          danger = near && Math.abs(state.player.x - openLane) > 80;
+        } else if (obstacle.type === "fan") {
+          const gust = obstacle.x + Math.sin(state.time * 3 + obstacle.phase) * 125;
+          danger = near && Math.abs(state.player.x - gust) < 52;
+        } else if (obstacle.type === "drum") {
+          const drumX = obstacle.x + Math.sin(state.time * 2.5 + obstacle.phase) * 80;
+          danger = near && Math.abs(state.player.x - drumX) < 54;
+        } else if (obstacle.type === "sweeper") {
+          const sweepX = obstacle.x + Math.sin(state.time * 2.2 + obstacle.phase) * 165;
+          danger = near && Math.abs(state.player.x - sweepX) < 60;
+        } else {
+          danger = near && Math.abs(state.player.x - obstacle.x) < 48;
+        }
+        if (danger) {
+          obstacle.cleared = true;
+          state.player.stun = 0.72;
+          state.progress = Math.max(0, state.progress - 48);
+          state.player.x = clamp(state.player.x + (state.player.x < obstacle.x ? -1 : 1) * 54,
+            track.left + 24, track.right - 24);
+          state.player.bounce = .38;
+          state.hitFlash = 0.28;
+          sound("hit");
+          state.toast = "اصطدمت! انهض وتابع الركض";
+          state.toastTimer = 1.2;
+        } else if (state.progress > obstacle.progress + 18) {
+          obstacle.cleared = true;
+        }
+      }
+
+      function update(delta) {
+        state.time += delta;
+        state.player.stun = Math.max(0, state.player.stun - delta);
+        state.player.jumpTime = Math.max(0, state.player.jumpTime - delta);
+        state.player.dash = Math.max(0, state.player.dash - delta);
+        state.player.dashCooldown = Math.max(0, state.player.dashCooldown - delta);
+        state.player.bounce = Math.max(0, state.player.bounce - delta);
+        state.hitFlash = Math.max(0, state.hitFlash - delta);
+        state.toastTimer = Math.max(0, state.toastTimer - delta);
+        for (const racer of state.racers) {
+          racer.progress = Math.min(state.finish + 100, racer.progress + racer.speed * delta);
+          racer.x += Math.sin(state.time * 1.6 + racer.phase) * 13 * delta;
+        }
+        if (state.player.stun <= 0) {
+          const left = keys.has("a") || keys.has("arrowleft");
+          const right = keys.has("d") || keys.has("arrowright");
+          state.player.x += (Number(right) - Number(left)) * 380 * delta;
+          state.player.x = clamp(state.player.x, track.left + 24, track.right - 24);
+          let forwardSpeed = keys.has("w") || keys.has("arrowup") ? 225 : 185;
+          if (keys.has("s") || keys.has("arrowdown")) forwardSpeed = 120;
+          if (state.player.dash > 0) forwardSpeed += 150;
+          state.player.speed = forwardSpeed;
+          state.progress += forwardSpeed * delta;
+        } else {
+          state.player.speed = 0;
+        }
+        if (state.crown && !state.crown.claimed) {
+          const rival = state.racers.find(racer =>
+            racer.progress >= state.finish && Math.abs(racer.x - state.crown.x) < 76);
+          if (rival) {
+            state.crown.claimed = true;
+            state.rank = 2;
+            hud.rank.textContent = "2";
+            finishRound("rival");
+            return;
+          }
+          if (state.progress >= state.finish) {
+            if (Math.abs(state.player.x - state.crown.x) < 76) {
+              state.progress = state.finish;
+              state.player.hasCrown = true;
+              state.crown.claimed = true;
+              state.rank = 1;
+              hud.rank.textContent = "1";
+              finishRound("player");
+              return;
+            }
+            state.progress = state.finish - 12;
+            if (!state.crown.warned) {
+              state.crown.warned = true;
+              state.toast = "التاج أمامك! تحرّك إلى الوسط والتقطه";
+              state.toastTimer = 2.4;
+            }
+          }
+        }
+        for (const obstacle of state.obstacles) hitObstacle(obstacle);
+        for (const pickup of state.pickups) {
+          if (!pickup.taken && Math.abs(state.progress - pickup.progress) < 24 &&
+              Math.abs(state.player.x - pickup.x) < 36) {
+            pickup.taken = true;
+            if (pickup.kind === "boost") {
+              state.player.dash = Math.max(state.player.dash, .95);
+              state.player.dashCooldown = Math.min(state.player.dashCooldown, .15);
+              state.toast = "اندفاع خارق! ✨";
+              state.toastTimer = 1.1;
+            } else {
+              state.coins++;
+              state.player.roundCoins++;
+              hud.coins.textContent = String(state.coins);
+              if (state.course.goalCoins) {
+                state.toast = `العملات: ${state.player.roundCoins}/${state.course.goalCoins} 🪙`;
+                state.toastTimer = 1;
+              }
+            }
+            sound("coin");
+          }
+        }
+        updateRank();
+        hud.timer.textContent = state.time.toFixed(1);
+        if (state.progress >= state.finish && !state.crown) {
+          state.progress = state.finish;
+          updateRank();
+          finishRound();
+        }
+      }
+
+      function roundedRect(x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, radius);
+        ctx.fill();
+      }
+
+      function drawCrownShape(width, height) {
+        const gradient = ctx.createLinearGradient(0, -height, 0, 0);
+        gradient.addColorStop(0, "#fff5a8");
+        gradient.addColorStop(.48, "#ffe04f");
+        gradient.addColorStop(1, "#e99124");
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.moveTo(-width / 2, 0);
+        ctx.lineTo(-width / 2, -height * .72);
+        ctx.lineTo(-width * .2, -height * .42);
+        ctx.lineTo(0, -height);
+        ctx.lineTo(width * .2, -height * .42);
+        ctx.lineTo(width / 2, -height * .74);
+        ctx.lineTo(width * .42, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#ff5ebc";
+        ctx.beginPath();
+        ctx.arc(0, -height * .68, Math.max(1.5, width * .07), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawAccessory(accessory) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (accessory === "party") {
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath();
+          ctx.moveTo(-10, -15);
+          ctx.lineTo(-2, -30);
+          ctx.lineTo(9, -15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#ff5ebc";
+          ctx.beginPath();
+          ctx.arc(-2, -30, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (accessory === "cat") {
+          ctx.fillStyle = "#ff9edb";
+          ctx.beginPath();
+          ctx.moveTo(-14, -12); ctx.lineTo(-13, -27); ctx.lineTo(-3, -17);
+          ctx.moveTo(3, -17); ctx.lineTo(13, -27); ctx.lineTo(14, -12);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(-8, -17, 2, 0, Math.PI * 2); ctx.arc(8, -17, 2, 0, Math.PI * 2); ctx.fill();
+        } else if (accessory === "flower") {
+          ctx.fillStyle = "#ff78b9";
+          for (let i = 0; i < 5; i++) {
+            const angle = i * Math.PI * 2 / 5;
+            ctx.beginPath();
+            ctx.arc(Math.cos(angle) * 7, -22 + Math.sin(angle) * 7, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath(); ctx.arc(0, -22, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (accessory === "horns" || accessory === "dragon") {
+          ctx.fillStyle = accessory === "dragon" ? "#ff826d" : "#70f3a5";
+          ctx.beginPath();
+          ctx.moveTo(-13, -15); ctx.lineTo(-15, -29); ctx.lineTo(-4, -18);
+          ctx.moveTo(4, -18); ctx.lineTo(15, -29); ctx.lineTo(13, -15);
+          ctx.closePath(); ctx.fill();
+          if (accessory === "dragon") {
+            ctx.fillStyle = "#ffe66d";
+            ctx.beginPath(); ctx.arc(0, -23, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (accessory === "captain") {
+          ctx.fillStyle = "#f4f7ff";
+          roundedRect(-13, -25, 26, 10, 5);
+          ctx.fillStyle = "#ff5ebc";
+          roundedRect(-16, -17, 32, 4, 2);
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath(); ctx.arc(0, -23, 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (accessory === "chef") {
+          ctx.fillStyle = "#fff";
+          roundedRect(-14, -19, 28, 8, 4);
+          ctx.beginPath();
+          ctx.arc(-8, -22, 6, Math.PI, 0);
+          ctx.arc(0, -24, 7, Math.PI, 0);
+          ctx.arc(8, -22, 6, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = "#ff9edb";
+          roundedRect(-3, -17, 6, 3, 1);
+        } else if (accessory === "star") {
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const angle = -Math.PI / 2 + i * Math.PI / 5;
+            const radius = i % 2 ? 6 : 13;
+            const x = Math.cos(angle) * radius;
+            const y = -24 + Math.sin(angle) * radius;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.closePath(); ctx.fill();
+        } else if (accessory === "antenna") {
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -18); ctx.quadraticCurveTo(8, -31, 5, -34); ctx.stroke();
+          ctx.fillStyle = "#ff5ebc";
+          ctx.beginPath(); ctx.arc(5, -34, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(3.5, -35.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        } else if (accessory === "royal") {
+          ctx.save();
+          ctx.translate(0, -15);
+          drawCrownShape(28, 20);
+          ctx.restore();
+        }
+      }
+
+      function drawBean(x, y, color, scale = 1, name = "", accessory = "party", hasCrown = false, motion = 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        const run = Math.sin(motion * 15) * 2.2;
+        const squash = 1 + Math.max(0, Math.sin(motion * 15)) * .045;
+        ctx.scale(1 / squash, squash);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#0004";
+        ctx.beginPath();
+        ctx.ellipse(2, 20, 17, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(-17, 5 + run, 6, 11, -.45, 0, Math.PI * 2);
+        ctx.ellipse(17, 5 - run, 6, 11, .45, 0, Math.PI * 2);
+        ctx.ellipse(-8, 17 + run, 7, 5, -.12, 0, Math.PI * 2);
+        ctx.ellipse(8, 17 - run, 7, 5, .12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 16, 21, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(-5, -4, 4, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(5, -4, 4, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#243051";
+        ctx.beginPath();
+        ctx.arc(-5, -3, 1.7, 0, Math.PI * 2);
+        ctx.arc(5, -3, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffffaa";
+        ctx.beginPath();
+        ctx.ellipse(0, 9, 8, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffffbb";
+        ctx.beginPath();
+        ctx.ellipse(-5, -15, 5, 2, -.3, 0, Math.PI * 2);
+        ctx.fill();
+        drawAccessory(accessory);
+        if (hasCrown) {
+          ctx.shadowColor = "#ffe66d";
+          ctx.shadowBlur = 12;
+          ctx.save();
+          ctx.translate(0, -34);
+          drawCrownShape(30, 21);
+          ctx.restore();
+          ctx.shadowBlur = 0;
+        }
+        if (name) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 12px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(name, 0, -27);
+        }
+        ctx.restore();
+      }
+
+      function drawTrack() {
+        const gradient = ctx.createLinearGradient(0, 0, state.width, state.height);
+        gradient.addColorStop(0, state.course.sky[0]);
+        gradient.addColorStop(.52, state.course.sky[1]);
+        gradient.addColorStop(1, state.course.sky[2]);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, state.width, state.height);
+        for (let i = 0; i < 52; i++) {
+          const x = (i * 197 + 35) % state.width;
+          const y = (i * 113 + state.time * 17) % state.height;
+          ctx.fillStyle = i % 2 ? "#fff3" : "#8af2ff66";
+          ctx.beginPath();
+          ctx.arc(x, y, (i % 3) + 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.shadowColor = "#09112f99";
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.moveTo(340, 64);
+        ctx.lineTo(620, 64);
+        ctx.lineTo(960, 600);
+        ctx.lineTo(0, 600);
+        ctx.closePath();
+        const trackGradient = ctx.createLinearGradient(0, 70, 0, 600);
+        trackGradient.addColorStop(0, state.course.track[0]);
+        trackGradient.addColorStop(.5, state.course.track[1]);
+        trackGradient.addColorStop(1, state.course.track[2]);
+        ctx.fillStyle = trackGradient;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#fff9";
+        ctx.stroke();
+        ctx.restore();
+
+        const firstStripe = Math.floor(state.progress / 220) * 220;
+        for (let distance = firstStripe - 3 * 220; distance < state.progress + 2400; distance += 220) {
+          const projected = project(distance);
+          if (projected.y < 65 || projected.y > state.height) continue;
+          const left = project(distance, track.left).x;
+          const right = project(distance, track.right).x;
+          const stripeHeight = Math.max(1, 3 * projected.scale);
+          ctx.fillStyle = Math.floor(distance / 220) % 2 ? "#ffffff18" : "#143d7b18";
+          ctx.fillRect(left, projected.y - stripeHeight / 2, right - left, stripeHeight);
+          if (Math.floor(distance / 220) % 3 === 0) {
+            const size = 10 * projected.scale;
+            ctx.fillStyle = "#ffe66d";
+            ctx.beginPath();
+            ctx.arc((left + right) / 2, projected.y, size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 17]);
+        ctx.strokeStyle = "#ffffff65";
+        for (const laneX of [track.left + 700 / 3, track.left + 1400 / 3]) {
+          const far = project(state.progress + 2300, laneX);
+          const near = project(state.progress - 900, laneX);
+          ctx.beginPath();
+          ctx.moveTo(far.x, far.y);
+          ctx.lineTo(near.x, near.y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        for (let distance = firstStripe - 5 * 64; distance < state.progress + 2400; distance += 64) {
+          const projected = project(distance);
+          if (projected.y < 64 || projected.y > state.height) continue;
+          const left = project(distance, track.left).x;
+          const right = project(distance, track.right).x;
+          const railWidth = Math.max(3, 10 * projected.scale);
+          const railHeight = Math.max(3, 30 * projected.scale);
+          ctx.fillStyle = Math.floor(distance / 64) % 2 ? "#ff5ebc" : "#fff";
+          ctx.fillRect(left - railWidth, projected.y - railHeight / 2, railWidth, railHeight);
+          ctx.fillStyle = Math.floor(distance / 64) % 2 ? "#48e5ff" : "#fff";
+          ctx.fillRect(right, projected.y - railHeight / 2, railWidth, railHeight);
+        }
+      }
+
+      function project(progress, x = (track.left + track.right) / 2) {
+        const distanceAhead = progress - state.progress;
+        const scale = clamp(1 - distanceAhead / 2600, .42, 1.18);
+        return {
+          x: (track.left + track.right) / 2 + (x - (track.left + track.right) / 2) * scale,
+          y: track.playerY - distanceAhead * .16,
+          scale
+        };
+      }
+
+      function drawObstacle(obstacle) {
+        const point = project(obstacle.progress, obstacle.x);
+        if (point.y < -100 || point.y > state.height + 100 || obstacle.cleared) return;
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.scale(point.scale, point.scale);
+        if (obstacle.type === "spinner") {
+          const angle = state.time * 2.4 + obstacle.phase;
+          ctx.rotate(angle);
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = "#ff5ebc";
+          ctx.fillStyle = "#ff5ebc";
+          roundedRect(-120, -9, 240, 18, 9);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          for (const end of [-1, 1]) {
+            ctx.fillStyle = "#fff";
+            ctx.beginPath();
+            ctx.arc(end * 92, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (obstacle.type === "hammer") {
+          const angle = Math.sin(state.time * 2.8 + obstacle.phase) * .8;
+          ctx.rotate(angle);
+          ctx.fillStyle = "#ffe66d";
+          roundedRect(-7, -8, 14, 62, 7);
+          ctx.fillStyle = "#ff7b5e";
+          roundedRect(-36, 34, 72, 35, 10);
+          ctx.fillStyle = "#fff6";
+          roundedRect(-24, 40, 16, 5, 3);
+        } else if (obstacle.type === "ball") {
+          const x = Math.sin(state.time * 1.8 + obstacle.phase) * 135;
+          ctx.translate(x, 0);
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = "#ff9f43";
+          const ballGradient = ctx.createRadialGradient(-12, -14, 2, 0, 0, 34);
+          ballGradient.addColorStop(0, "#fff3b0");
+          ballGradient.addColorStop(.4, "#ffb84d");
+          ballGradient.addColorStop(1, "#e65c61");
+          ctx.fillStyle = ballGradient;
+          ctx.beginPath();
+          ctx.arc(0, 0, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#fff9";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, state.time, state.time + Math.PI * 1.25);
+          ctx.stroke();
+        } else if (obstacle.type === "bumper") {
+          const x = Math.sin(state.time * 2.1 + obstacle.phase) * 92;
+          ctx.translate(x, 0);
+          ctx.shadowBlur = 18;
+          ctx.shadowColor = "#8b5cff";
+          ctx.fillStyle = "#8b5cff";
+          ctx.beginPath();
+          ctx.arc(0, 0, 35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#e9dcff";
+          ctx.beginPath();
+          ctx.arc(-9, -9, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(0, 0, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obstacle.type === "gate") {
+          const openLeft = Math.sin(state.time * 2 + obstacle.phase) > 0;
+          ctx.shadowBlur = 13;
+          ctx.shadowColor = "#48e5ff";
+          ctx.fillStyle = "#48e5ff";
+          roundedRect(-155, -12, 72, 24, 10);
+          roundedRect(83, -12, 72, 24, 10);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffe66d";
+          ctx.beginPath();
+          ctx.arc(openLeft ? -118 : 118, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffffbb";
+          ctx.font = "bold 12px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(openLeft ? "←" : "→", openLeft ? -118 : 118, 4);
+        } else if (obstacle.type === "fan") {
+          ctx.translate(Math.sin(state.time * 3 + obstacle.phase) * 125, 0);
+          ctx.fillStyle = "#ffcf63";
+          roundedRect(-12, -38, 24, 76, 8);
+          ctx.save();
+          ctx.rotate(state.time * 9 + obstacle.phase);
+          ctx.fillStyle = "#ff5ebc";
+          for (let blade = 0; blade < 4; blade++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.beginPath();
+            ctx.ellipse(0, -23, 8, 21, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(0, 0, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obstacle.type === "drum") {
+          const x = Math.sin(state.time * 2.5 + obstacle.phase) * 80;
+          ctx.translate(x, 0);
+          ctx.shadowColor = "#ff72b6";
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = "#ff72b6";
+          roundedRect(-43, -30, 86, 60, 18);
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "#fff9";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(-26, -21); ctx.lineTo(-26, 21);
+          ctx.moveTo(0, -25); ctx.lineTo(0, 25);
+          ctx.moveTo(26, -21); ctx.lineTo(26, 21);
+          ctx.stroke();
+        } else if (obstacle.type === "sweeper") {
+          const x = Math.sin(state.time * 2.2 + obstacle.phase) * 165;
+          ctx.translate(x, 0);
+          ctx.shadowColor = "#70f3a5";
+          ctx.shadowBlur = 17;
+          ctx.fillStyle = "#70f3a5";
+          roundedRect(-12, -74, 24, 148, 12);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = "#ff536f";
+          ctx.fillStyle = "#ff536f";
+          roundedRect(-45, -14, 90, 28, 8);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#ffe66d";
+          roundedRect(-30, -5, 18, 5, 3);
+        }
+        ctx.restore();
+      }
+
+      function drawPickup(pickup) {
+        const point = project(pickup.progress, pickup.x);
+        if (pickup.taken || point.y < -40 || point.y > state.height + 40) return;
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.scale(point.scale, point.scale);
+        ctx.rotate(Math.sin(state.time * 4 + pickup.progress) * .15);
+        ctx.shadowBlur = 17;
+        const boost = pickup.kind === "boost";
+        ctx.shadowColor = boost ? "#ff5ebc" : "#ffe66d";
+        ctx.fillStyle = boost ? "#ff8fc9" : "#ffe66d";
+        ctx.beginPath();
+        if (boost) {
+          for (let point = 0; point < 10; point++) {
+            const angle = -Math.PI / 2 + point * Math.PI / 5;
+            const radius = point % 2 ? 7 : 13 + Math.sin(state.time * 6) * 1.5;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            if (point === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        } else {
+          ctx.arc(0, 0, 11 + Math.sin(state.time * 6) * 1.5, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = boost ? "#fff" : "#bb7b27";
+        ctx.font = "bold 13px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(boost ? "✦" : "$", 0, 1);
+        ctx.restore();
+      }
+
+      function drawFinish() {
+        const point = project(state.finish);
+        if (point.y < -50 || point.y > state.height + 50) return;
+        const left = project(state.finish, track.left).x;
+        const right = project(state.finish, track.right).x;
+        ctx.fillStyle = "#ffe66d";
+        ctx.fillRect(left, point.y - 10 * point.scale, right - left, 20 * point.scale);
+        ctx.fillStyle = "#17204a";
+        ctx.font = "900 17px Tahoma, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(state.crown ? "امسك التاج!" : "FINISH • خط النهاية",
+          (left + right) / 2, point.y + 6 * point.scale);
+      }
+
+      function drawWorldCrown() {
+        if (!state.crown || state.crown.claimed) return;
+        const point = project(state.crown.progress, state.crown.x);
+        if (point.y < -70 || point.y > state.height + 50) return;
+        ctx.save();
+        ctx.translate(point.x, point.y - 20 * point.scale);
+        ctx.scale(point.scale, point.scale);
+        const pulse = 1 + Math.sin(state.time * 5) * .08;
+        ctx.scale(pulse, pulse);
+        ctx.shadowColor = "#ffe66d";
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = "#ffffff55";
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 38, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e98e36";
+        roundedRect(-26, 7, 52, 11, 6);
+        ctx.shadowBlur = 0;
+        ctx.translate(0, -3);
+        drawCrownShape(46, 34);
+        ctx.restore();
+        ctx.fillStyle = "#fff3b0";
+        ctx.font = `bold ${Math.max(11, 15 * point.scale)}px Tahoma, Arial`;
+        ctx.textAlign = "center";
+        ctx.fillText("التقطه!", point.x, point.y - 64 * point.scale);
+      }
+
+      function drawFallback(timeSeconds) {
+        ctx.clearRect(0, 0, state.width, state.height);
+        drawTrack();
+        if (state.running || state.time > 0) {
+          drawFinish();
+          drawWorldCrown();
+          state.pickups.forEach(drawPickup);
+          state.obstacles.forEach(drawObstacle);
+          for (const racer of state.racers) {
+            const point = project(racer.progress, racer.x);
+            if (point.y > -40 && point.y < state.height + 40) {
+              drawBean(point.x, point.y, racer.color, point.scale * .8, "", racer.accessory, false,
+                state.time + racer.phase);
+            }
+          }
+          const jumpHeight = state.player?.jumpTime > 0
+            ? Math.sin((state.player.jumpTime / .68) * Math.PI) * 32 : 0;
+          if (state.player) {
+            drawBean(state.player.x, track.playerY - jumpHeight, skins[state.selectedSkin].color, 1.12,
+              "أنت", skins[state.selectedSkin].accessory, state.player.hasCrown,
+              state.player.bounce > 0 ? state.time * 2 : state.time);
+            if (state.player.dash > 0) {
+              ctx.globalAlpha = .3;
+              drawBean(state.player.x, track.playerY + 28, skins[state.selectedSkin].color, .9);
+              ctx.globalAlpha = 1;
+            }
+          }
+        } else {
+          drawBean(480 + Math.sin(timeSeconds * 1.5) * 32, 390 + Math.sin(timeSeconds * 2) * 12,
+            skins[state.selectedSkin].color, 1.35, "أنت", skins[state.selectedSkin].accessory,
+            false, timeSeconds);
+          for (let index = 0; index < 5; index++) {
+            const x = 275 + index * 105;
+            drawBean(x, 495 + Math.sin(timeSeconds * 2 + index) * 8,
+              ["#ff799d", "#a58bff", "#ffb84d", "#75e9a1", "#66b9ff"][index], .85,
+              "", ["cat", "flower", "horns", "chef", "star"][index], false, timeSeconds + index);
+          }
+        }
+        if (state.hitFlash > 0) {
+          ctx.fillStyle = `rgba(255, 70, 100, ${state.hitFlash * .28})`;
+          ctx.fillRect(0, 0, state.width, state.height);
+        }
+        if (state.toastTimer > 0) {
+          ctx.globalAlpha = Math.min(1, state.toastTimer * 2);
+          ctx.fillStyle = "#ffe66d";
+          roundedRect(320, 86, 320, 42, 14);
+          ctx.fillStyle = "#17204a";
+          ctx.font = "bold 16px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.toast, 480, 107);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawThreeOverlay() {
+        ctx.clearRect(0, 0, state.width, state.height);
+        if (state.hitFlash > 0) {
+          ctx.fillStyle = `rgba(255, 70, 100, ${state.hitFlash * .28})`;
+          ctx.fillRect(0, 0, state.width, state.height);
+        }
+        if (state.toastTimer > 0) {
+          ctx.globalAlpha = Math.min(1, state.toastTimer * 2);
+          ctx.fillStyle = "#ffe66d";
+          roundedRect(320, 86, 320, 42, 14);
+          ctx.fillStyle = "#17204a";
+          ctx.font = "bold 16px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(state.toast, 480, 107);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function draw(timeSeconds) {
+        if (gl) {
+          renderThree(timeSeconds);
+          drawThreeOverlay();
+        } else {
+          drawFallback(timeSeconds);
+        }
+      }
+
+      function frame(now) {
+        const delta = Math.min((now - state.lastFrame) / 1000, .1);
+        state.lastFrame = now;
+        if (state.running) update(delta);
+        draw(now / 1000);
+        requestAnimationFrame(frame);
+      }
+
+      function renderSkins() {
+        const container = document.querySelector("#skins");
+        document.querySelector("#wallet").textContent = String(state.coins);
+        container.replaceChildren();
+        skins.forEach((skin, index) => {
+          const unlocked = state.unlocked.has(index);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `skin-card${state.selectedSkin === index ? " active" : ""}${unlocked ? "" : " locked"}`;
+          card.innerHTML = `<span class="swatch" style="background:${skin.color}">${skin.icon}</span><strong>${skin.name}</strong><br><span class="small">${unlocked ? "اختيار الزي" : `🪙 ${skin.cost}`}</span>`;
+          card.addEventListener("click", () => {
+            if (unlocked) {
+              state.selectedSkin = index;
+              try { localStorage.setItem("diaeGuysV3Skin", String(index)); } catch (_) {}
+            } else if (state.coins >= skin.cost) {
+              state.coins -= skin.cost;
+              state.unlocked.add(index);
+              state.selectedSkin = index;
+              hud.coins.textContent = String(state.coins);
+              try {
+                localStorage.setItem("diaeGuysV3Coins", String(state.coins));
+                localStorage.setItem("diaeGuysV3Skin", String(index));
+              } catch (_) {}
+            } else {
+              state.toast = "اجمع مزيداً من العملات لفتح هذا الزي";
+              state.toastTimer = 2;
+            }
+            renderSkins();
+          });
+          container.append(card);
+        });
+      }
+
+      function pauseGame() {
+        if (!state.running) return;
+        state.running = false;
+        showMenu("pauseMenu");
+      }
+
+      function resumeGame() {
+        state.lastFrame = performance.now();
+        state.running = true;
+        screen.hidden = true;
+        document.body.classList.add("playing");
+      }
+
+      document.querySelector("#playBtn").addEventListener("click", startChampionship);
+      document.querySelector("#wardrobeBtn").addEventListener("click", () => {
+        renderSkins();
+        showMenu("wardrobeMenu");
+      });
+      document.querySelector("#backBtn").addEventListener("click", () => showMenu("mainMenu"));
+      document.querySelector("#nextBtn").addEventListener("click", () => {
+        if (state.round < rounds.length - 1 && state.rank <= rounds[state.round].qualify) {
+          state.round++;
+          startRound();
+        }
+      });
+      document.querySelector("#homeBtn").addEventListener("click", () => showMenu("mainMenu"));
+      document.querySelector("#resumeBtn").addEventListener("click", resumeGame);
+      document.querySelector("#quitBtn").addEventListener("click", () => {
+        state.running = false;
+        showMenu("mainMenu");
+      });
+      document.querySelector("#pauseBtn").addEventListener("click", pauseGame);
+      document.querySelector("#muteBtn").addEventListener("click", event => {
+        state.muted = !state.muted;
+        event.currentTarget.textContent = state.muted ? "🔇" : "🔊";
+      });
+
+      window.addEventListener("keydown", event => {
+        const key = event.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+        keys.add(key);
+        if (!event.repeat && key === " ") jump();
+        if (!event.repeat && (key === "shift" || key === "e")) dive();
+        if (!event.repeat && key === "escape") {
+          if (state.running) pauseGame();
+          else if (!document.querySelector("#pauseMenu").hidden) resumeGame();
+        }
+      });
+      window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+      window.addEventListener("blur", () => keys.clear());
+      document.querySelectorAll("[data-control]").forEach(button => {
+        const control = button.dataset.control;
+        const down = event => {
+          event.preventDefault();
+          button.setPointerCapture?.(event.pointerId);
+          if (control === "jump") jump();
+          else if (control === "dive") dive();
+          else {
+            const key = { left: "a", right: "d", forward: "w" }[control];
+            keys.add(key);
+          }
+        };
+        const up = event => {
+          event.preventDefault();
+          const key = { left: "a", right: "d", forward: "w" }[control];
+          if (key) keys.delete(key);
+        };
+        button.addEventListener("pointerdown", down);
+        button.addEventListener("pointerup", up);
+        button.addEventListener("pointercancel", up);
+        button.addEventListener("lostpointercapture", up);
+      });
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state.running) pauseGame();
+      });
+
+      resize();
+      initThree();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
